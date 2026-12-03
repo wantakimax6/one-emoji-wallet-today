@@ -58,8 +58,20 @@ writeFileSync(outPath, EMOJI, "utf8");
 
 // Round-trip check: the file on disk must be exactly the emoji, nothing
 // else — no trailing newline, no extra whitespace, no second emoji.
+// Byte-length check: the single code point U+1F631 encodes to exactly
+// 4 UTF-8 bytes, so a byte count other than 4 means a BOM, a newline,
+// or a different glyph slipped in — all of which would break the
+// "exactly one emoji" rule and the smallest-text tie-break.
 const written = readFileSync(outPath, "utf8");
 if (written !== EMOJI) {
   throw new Error(`round-trip mismatch: file holds ${JSON.stringify(written)}`);
 }
-console.log(`wrote 1 emoji to ${outPath}`);
+const writtenBytes = Buffer.byteLength(written, "utf8");
+if (writtenBytes !== 4) {
+  throw new Error(
+    `expected entry.txt to be exactly 4 UTF-8 bytes, got ${writtenBytes}`,
+  );
+}
+console.log(
+  `wrote 1 emoji (${codePoints.length} code point, ${writtenBytes} UTF-8 bytes) to ${outPath}`,
+);
